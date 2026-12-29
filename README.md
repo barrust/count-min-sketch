@@ -2,8 +2,8 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![GitHub release](https://img.shields.io/github/v/release/barrust/count-min-sketch.svg)](https://github.com/barrust/count-min-sketch/releases)
-[![C/C++ CI](https://github.com/barrust/count-min-sketch/workflows/C/C++%20CI/badge.svg?branch=master)](https://github.com/barrust/count-min-sketch/actions)
-[![codecov](https://codecov.io/gh/barrust/count-min-sketch/branch/master/graph/badge.svg)](https://codecov.io/gh/barrust/count-min-sketch)
+[![C/C++ CI](https://github.com/barrust/count-min-sketch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/barrust/count-min-sketch/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/barrust/count-min-sketch/branch/main/graph/badge.svg)](https://codecov.io/gh/barrust/count-min-sketch)
 
 
 A Count-Min Sketch implementation in **C**.
