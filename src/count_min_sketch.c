@@ -255,7 +255,7 @@ int cms_export(const CountMinSketch* cms, const char* filepath) {
 
 int cms_import_alt(CountMinSketch* cms, const char* filepath, cms_hash_function hash_function) {
     FILE *fp;
-    fp = fopen(filepath, "r+b");
+    fp = fopen(filepath, "rb");  /* only read: read-only files can be imported */
     if (fp == NULL) {
         fprintf(stderr, "Can't open file %s!\n", filepath);
         return CMS_ERROR;
