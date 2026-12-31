@@ -210,7 +210,8 @@ int32_t cms_check_mean_min_alt(CountMinSketch* cms, const uint64_t* hashes, unsi
         fprintf(stderr, "Insufficient hashes to complete the mean-min lookup of the element to the count-min sketch!");
         return CMS_ERROR;
     }
-    int64_t* mean_min_values = (int64_t*)calloc(cms->depth, sizeof(int64_t));
+    int64_t buf[STACK_HASHES];  /* one value per row; most sketches fit on the stack */
+    int64_t* mean_min_values = (cms->depth <= STACK_HASHES) ? buf : (int64_t*)calloc(cms->depth, sizeof(int64_t));
     if (mean_min_values == NULL) {
         return CMS_ERROR;
     }
@@ -224,7 +225,18 @@ int32_t cms_check_mean_min_alt(CountMinSketch* cms, const uint64_t* hashes, unsi
         }
     }
     // return the median of the mean_min_value array... need to sort first
-    qsort(mean_min_values, cms->depth, sizeof(int64_t), __compare);
+    if (cms->depth <= STACK_HASHES) {  /* insertion sort: fast for the few values of a typical sketch */
+        for (uint32_t i = 1; i < cms->depth; ++i) {
+            int64_t v = mean_min_values[i];
+            uint32_t j = i;
+            for (; j > 0 && mean_min_values[j - 1] > v; --j) {
+                mean_min_values[j] = mean_min_values[j - 1];
+            }
+            mean_min_values[j] = v;
+        }
+    } else {
+        qsort(mean_min_values, cms->depth, sizeof(int64_t), __compare);
+    }
     uint32_t n = cms->depth;
     int64_t median;
     if (n % 2 == 0) {
@@ -232,7 +244,9 @@ int32_t cms_check_mean_min_alt(CountMinSketch* cms, const uint64_t* hashes, unsi
     } else {
         median = mean_min_values[n/2];
     }
-    free(mean_min_values);
+    if (mean_min_values != buf) {
+        free(mean_min_values);
+    }
     // the median can be outside the int32 range; clamp it as the bins are
     if (median > INT32_MAX) {
         return INT32_MAX;
