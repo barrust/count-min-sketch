@@ -122,7 +122,7 @@ int32_t cms_remove_inc_alt(CountMinSketch* cms, const uint64_t* hashes, unsigned
     }
     int32_t num_add = INT32_MAX;
     for (unsigned int i = 0; i < cms->depth; ++i) {
-        uint32_t bin = (hashes[i] % cms->width) + (i * cms->width);
+        uint32_t bin = (uint32_t)(hashes[i] % cms->width) + (i * cms->width);
         cms->bins[bin] = __safe_sub(cms->bins[bin], x);
         if (cms->bins[bin] < num_add) {
             num_add = cms->bins[bin];
@@ -149,7 +149,7 @@ int32_t cms_check_alt(CountMinSketch* cms, const uint64_t* hashes, unsigned int 
     }
     int32_t num_add = INT32_MAX;
     for (unsigned int i = 0; i < cms->depth; ++i) {
-        uint32_t bin = (hashes[i] % cms->width) + (i * cms->width);
+        uint32_t bin = (uint32_t)(hashes[i] % cms->width) + (i * cms->width);
         if (cms->bins[bin] < num_add) {
             num_add = cms->bins[bin];
         }
@@ -174,7 +174,7 @@ int32_t cms_check_mean_alt(CountMinSketch* cms, const uint64_t* hashes, unsigned
     }
     int64_t total = 0;  // the sum of int32 bins can be larger than an int32
     for (unsigned int i = 0; i < cms->depth; ++i) {
-        uint32_t bin = (hashes[i] % cms->width) + (i * cms->width);
+        uint32_t bin = (uint32_t)(hashes[i] % cms->width) + (i * cms->width);
         total += cms->bins[bin];
     }
     return (int32_t)(total / (int64_t)cms->depth);  // the mean of int32 values fits in an int32
@@ -200,7 +200,7 @@ int32_t cms_check_mean_min_alt(CountMinSketch* cms, const uint64_t* hashes, unsi
         return CMS_ERROR;
     }
     for (unsigned int i = 0; i < cms->depth; ++i) {
-        uint32_t bin = (hashes[i] % cms->width) + (i * cms->width);
+        uint32_t bin = (uint32_t)(hashes[i] % cms->width) + (i * cms->width);
         int32_t val = cms->bins[bin];
         if (cms->width == 1) {  // no other columns to estimate the noise from
             mean_min_values[i] = val;
@@ -473,15 +473,15 @@ static uint64_t* __default_hash(unsigned int num_hashes, const char* str) {
     }
     unsigned int i;
     for (i = 0; i < num_hashes; ++i) {
-        results[i] = __fnv_1a(str, i);
+        results[i] = __fnv_1a(str, (int)i);
     }
     return results;
 }
 
 static uint64_t __fnv_1a(const char* key, int seed) {
     // FNV-1a hash (http://www.isthe.com/chongo/tech/comp/fnv/)
-    int i, len = strlen(key);
-    uint64_t h = 14695981039346656037ULL + (31 * seed); // FNV_OFFSET 64 bit with magic number seed
+    size_t i, len = strlen(key);
+    uint64_t h = 14695981039346656037ULL + (31 * (uint64_t)seed); // FNV_OFFSET 64 bit with magic number seed
     for (i = 0; i < len; ++i){
             h = h ^ (unsigned char) key[i];
             h = h * 1099511628211ULL; // FNV_PRIME 64 bit
