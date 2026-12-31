@@ -19,6 +19,8 @@ jobs:
         make test CC=${{ matrix.compiler }}
     - name: Run Unittests
       run: make runtests
+    - name: Check header is self-contained
+      run: make check-headers CC=${{ matrix.compiler }} CCFLAGS=-Werror
     - name: Build example
       run: make all CC=${{ matrix.compiler }} CCFLAGS=-Werror
 
@@ -37,6 +39,8 @@ jobs:
         make test CSTD=-std=${{ matrix.std }} CCFLAGS=-Werror
     - name: Run Unittests
       run: make runtests
+    - name: Check header is self-contained
+      run: make check-headers CSTD=-std=${{ matrix.std }} CCFLAGS=-Werror
 
   sanitizers:
     runs-on: ubuntu-latest

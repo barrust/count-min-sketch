@@ -33,6 +33,11 @@ test: COMPFLAGS += -coverage
 test: count_min_sketch
 	$(CC) $(DISTDIR)/count_min_sketch.o $(TESTDIR)/test_cms.c $(CCFLAGS) $(COMPFLAGS) -lm -lcrypto -o ./$(DISTDIR)/test -g
 
+# The public header must compile on its own (include what it uses)
+check-headers:
+	$(CC) $(COMPFLAGS) $(CCFLAGS) -Wno-unused-function -fsyntax-only -x c $(SRCDIR)/count_min_sketch.h
+	@ echo "header compiles on its own"
+
 runtests:
 	@ if [ -f "./$(DISTDIR)/test" ]; then ./$(DISTDIR)/test; fi
 
