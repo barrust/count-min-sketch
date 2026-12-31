@@ -50,6 +50,12 @@ static void setup_empty(void* p) {
     c->ok = cms_init(&c->cms, WIDTH, DEPTH) == CMS_SUCCESS;
 }
 
+/* deeper than the hashes kept on the stack, so add / check / remove allocate them */
+static void setup_deep(void* p) {
+    cms_ctx* c = (cms_ctx*)p;
+    c->ok = cms_init(&c->cms, WIDTH, 40) == CMS_SUCCESS;
+}
+
 static void teardown(void* p) {
     cms_ctx* c = (cms_ctx*)p;
     if (c->ok)
@@ -184,7 +190,7 @@ MU_TEST(test_init) {
 
 MU_TEST(test_add_check_remove) {
     cms_ctx c;
-    mu_assert_alloc_sweep(setup_empty, op_add_check_remove, teardown, &c);
+    mu_assert_alloc_sweep(setup_deep, op_add_check_remove, teardown, &c);
 }
 
 MU_TEST(test_merge) {

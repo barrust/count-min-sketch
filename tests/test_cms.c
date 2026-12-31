@@ -602,6 +602,79 @@ static uint64_t* __null_hash(unsigned int num_hashes, const char* key) {
     return NULL;
 }
 
+/* the original default hash: FNV-1a over the whole key once per hash, hash i seeded with 31 * i */
+static uint64_t __reference_fnv_1a(const char* key, unsigned int seed) {
+    uint64_t h = 14695981039346656037ULL + 31 * (uint64_t)seed;
+    for (size_t i = 0; i < strlen(key); ++i) {
+        h = (h ^ (unsigned char)key[i]) * 1099511628211ULL;
+    }
+    return h;
+}
+
+MU_TEST(test_cms_default_hash_values) {
+    /* computing all the hashes in one pass must give the same values (exported sketches depend on them) */
+    char long_key[201] = {0};
+    memset(long_key, 'k', 200);
+    const char* keys[] = {"", "a", "this is a test", long_key};
+    CountMinSketch c;
+    cms_init(&c, 10, 3);
+    for (size_t k = 0; k < sizeof(keys) / sizeof(keys[0]); ++k) {
+        for (unsigned int n = 1; n <= 40; ++n) {
+            uint64_t* hashes = cms_get_hashes_alt(&c, n, keys[k]);
+            int mismatches = 0;
+            for (unsigned int i = 0; i < n; ++i) {
+                mismatches += hashes[i] != __reference_fnv_1a(keys[k], i);
+            }
+            free(hashes);
+            mu_assert_int_eq(0, mismatches);
+        }
+    }
+    cms_destroy(&c);
+}
+
+static uint64_t* __custom_hash(unsigned int num_hashes, const char* key) {
+    uint64_t* results = (uint64_t*)calloc(num_hashes, sizeof(uint64_t));
+    for (unsigned int i = 0; i < num_hashes; ++i) {
+        results[i] = __reference_fnv_1a(key, i + 7);
+    }
+    return results;
+}
+
+MU_TEST(test_cms_hash_paths_agree) {
+    /* the default hash on the stack (depth 5), allocated (depth 40) and a custom hash all count like the _alt calls */
+    CountMinSketch sketches[3];
+    cms_init(&sketches[0], 100, 5);
+    cms_init(&sketches[1], 100, 40);
+    cms_init_alt(&sketches[2], 100, 5, __custom_hash);
+    for (int s = 0; s < 3; ++s) {
+        CountMinSketch* c = &sketches[s];
+        char key[16];
+        int64_t expected = 0;
+        for (int i = 0; i < 200; ++i) {
+            snprintf(key, sizeof(key), "%d", i);
+            cms_add_inc(c, key, (unsigned int)(i % 3 + 1));
+            expected += i % 3 + 1;
+        }
+        for (int i = 0; i < 200; i += 4) {
+            snprintf(key, sizeof(key), "%d", i);
+            cms_remove(c, key);
+            --expected;
+        }
+        int mismatches = 0;
+        for (int i = 0; i < 250; ++i) {
+            snprintf(key, sizeof(key), "%d", i);
+            uint64_t* hashes = cms_get_hashes(c, key);
+            mismatches += cms_check(c, key) != cms_check_alt(c, hashes, c->depth);
+            mismatches += cms_check_mean(c, key) != cms_check_mean_alt(c, hashes, c->depth);
+            mismatches += cms_check_mean_min(c, key) != cms_check_mean_min_alt(c, hashes, c->depth);
+            free(hashes);
+        }
+        mu_assert_int_eq(0, mismatches);
+        mu_assert_int_eq(expected, c->elements_added);
+        cms_destroy(c);
+    }
+}
+
 MU_TEST(test_cms_hash_allocation_failure) {
     CountMinSketch c;
     mu_assert_int_eq(CMS_SUCCESS, cms_init_alt(&c, 10, 3, __null_hash));
@@ -668,6 +741,8 @@ MU_TEST_SUITE(test_suite) {
     MU_RUN_TEST(test_cms_import_invalid);
     MU_RUN_TEST(test_cms_hash_allocation_failure);
     MU_RUN_TEST(test_cms_export_matches_bins);
+    MU_RUN_TEST(test_cms_default_hash_values);
+    MU_RUN_TEST(test_cms_hash_paths_agree);
     MU_RUN_TEST(test_cms_merge_into);
     MU_RUN_TEST(test_cms_merge_into_mismatch);
     MU_RUN_TEST(test_cms_merge_no_sketches);
