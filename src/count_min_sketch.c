@@ -274,6 +274,9 @@ int cms_merge(CountMinSketch* cms, int num_sketches, ...) {
     CountMinSketch* base;
     va_list ap;
 
+    if (num_sketches < 1)  /* reading a sketch that was not passed is undefined behavior */
+        return CMS_ERROR;
+
     /* Test compatibility */
     va_start(ap, num_sketches);
     int res = __validate_merge(NULL, num_sketches, &ap);
@@ -300,6 +303,9 @@ int cms_merge(CountMinSketch* cms, int num_sketches, ...) {
 
 int cms_merge_into(CountMinSketch* cms, int num_sketches, ...) {
     va_list ap;
+
+    if (num_sketches < 1)
+        return CMS_ERROR;
 
     /* validate all the count-min sketches are of the same dimensions and hash function */
     va_start(ap, num_sketches);

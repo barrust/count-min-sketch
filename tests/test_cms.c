@@ -374,6 +374,16 @@ MU_TEST(test_cms_merge_into) {
     mu_assert_int_eq(510, cms_check_min(&cms, "this is a test"));
 }
 
+MU_TEST(test_cms_merge_no_sketches) {
+    /* at least one sketch must be passed: cms_merge_into returned success for -1, and cms_merge read a sketch
+       that was never passed */
+    mu_assert_int_eq(CMS_ERROR, cms_merge_into(&cms, 0));
+    mu_assert_int_eq(CMS_ERROR, cms_merge_into(&cms, -1));
+    CountMinSketch c;
+    mu_assert_int_eq(CMS_ERROR, cms_merge(&c, 0));
+    mu_assert_int_eq(CMS_ERROR, cms_merge(&c, -1));
+}
+
 MU_TEST(test_cms_merge_into_mismatch) {
     CountMinSketch c;
     cms_init(&c, width*2, depth);  // twice as wide!
@@ -658,6 +668,7 @@ MU_TEST_SUITE(test_suite) {
     MU_RUN_TEST(test_cms_export_matches_bins);
     MU_RUN_TEST(test_cms_merge_into);
     MU_RUN_TEST(test_cms_merge_into_mismatch);
+    MU_RUN_TEST(test_cms_merge_no_sketches);
     MU_RUN_TEST(test_cms_merge_mismatch);
 }
 

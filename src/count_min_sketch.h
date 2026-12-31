@@ -191,7 +191,8 @@ static __inline__ uint64_t* cms_get_hashes(CountMinSketch* cms, const char* key)
                       were successfully merged
         CMS_ERROR   - When there was an error completing the merge; including
                       when the cms' are not all of the same demensions, unable
-                      to allocate the correct memory, etc.
+                      to allocate the correct memory, etc.; and when
+                      num_sketches is less than 1
 */
 int cms_merge(CountMinSketch* cms, int num_sketches, ...);
 
@@ -202,7 +203,8 @@ int cms_merge(CountMinSketch* cms, int num_sketches, ...);
                       were successfully merged
         CMS_ERROR   - When there was an error completing the merge; including
                       when the cms' are not all of the same demensions, unable
-                      to allocate the correct memory, etc.
+                      to allocate the correct memory, etc.; and when
+                      num_sketches is less than 1
 */
 int cms_merge_into(CountMinSketch* cms, int num_sketches, ...);
 
