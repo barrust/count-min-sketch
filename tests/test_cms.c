@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include <openssl/evp.h>
 #include <openssl/md5.h>
@@ -296,6 +298,26 @@ MU_TEST(test_cms_import_error) {
     mu_assert_int_eq(CMS_ERROR, res);
 }
 
+MU_TEST(test_cms_import_read_only) {
+    /* importing only reads the file, so a read-only file imports (it was also opened for writing, and failed) */
+    if (geteuid() == 0) {
+        printf("\nskipping test_cms_import_read_only: root can open read-only files for writing\n");
+        return;
+    }
+    char filepath[] = "./tests/test_read_only.cms";
+    cms_add_inc(&cms, "this is a test", 100);
+    mu_assert_int_eq(CMS_SUCCESS, cms_export(&cms, filepath));
+    chmod(filepath, S_IRUSR);
+
+    CountMinSketch imp;
+    int32_t res = cms_import(&imp, filepath);
+    chmod(filepath, S_IRUSR | S_IWUSR);
+    remove(filepath);
+    mu_assert_int_eq(CMS_SUCCESS, res);
+    mu_assert_int_eq(100, cms_check(&imp, "this is a test"));
+    cms_destroy(&imp);
+}
+
 
 /*******************************************************************************
 *   Test Merge
@@ -350,6 +372,16 @@ MU_TEST(test_cms_merge_into) {
 
     mu_assert_int_eq(510, cms.elements_added);
     mu_assert_int_eq(510, cms_check_min(&cms, "this is a test"));
+}
+
+MU_TEST(test_cms_merge_no_sketches) {
+    /* at least one sketch must be passed: cms_merge_into returned success for -1, and cms_merge read a sketch
+       that was never passed */
+    mu_assert_int_eq(CMS_ERROR, cms_merge_into(&cms, 0));
+    mu_assert_int_eq(CMS_ERROR, cms_merge_into(&cms, -1));
+    CountMinSketch c;
+    mu_assert_int_eq(CMS_ERROR, cms_merge(&c, 0));
+    mu_assert_int_eq(CMS_ERROR, cms_merge(&c, -1));
 }
 
 MU_TEST(test_cms_merge_into_mismatch) {
@@ -619,6 +651,7 @@ MU_TEST_SUITE(test_suite) {
     MU_RUN_TEST(test_cms_export);
     MU_RUN_TEST(test_cms_import);
     MU_RUN_TEST(test_cms_import_error);
+    MU_RUN_TEST(test_cms_import_read_only);
 
     /* merge */
     MU_RUN_TEST(test_cms_merge_simple);
@@ -635,6 +668,7 @@ MU_TEST_SUITE(test_suite) {
     MU_RUN_TEST(test_cms_export_matches_bins);
     MU_RUN_TEST(test_cms_merge_into);
     MU_RUN_TEST(test_cms_merge_into_mismatch);
+    MU_RUN_TEST(test_cms_merge_no_sketches);
     MU_RUN_TEST(test_cms_merge_mismatch);
 }
 

@@ -255,7 +255,7 @@ int cms_export(const CountMinSketch* cms, const char* filepath) {
 
 int cms_import_alt(CountMinSketch* cms, const char* filepath, cms_hash_function hash_function) {
     FILE *fp;
-    fp = fopen(filepath, "r+b");
+    fp = fopen(filepath, "rb");  /* only read: read-only files can be imported */
     if (fp == NULL) {
         fprintf(stderr, "Can't open file %s!\n", filepath);
         return CMS_ERROR;
@@ -273,6 +273,9 @@ int cms_import_alt(CountMinSketch* cms, const char* filepath, cms_hash_function 
 int cms_merge(CountMinSketch* cms, int num_sketches, ...) {
     CountMinSketch* base;
     va_list ap;
+
+    if (num_sketches < 1)  /* reading a sketch that was not passed is undefined behavior */
+        return CMS_ERROR;
 
     /* Test compatibility */
     va_start(ap, num_sketches);
@@ -300,6 +303,9 @@ int cms_merge(CountMinSketch* cms, int num_sketches, ...) {
 
 int cms_merge_into(CountMinSketch* cms, int num_sketches, ...) {
     va_list ap;
+
+    if (num_sketches < 1)
+        return CMS_ERROR;
 
     /* validate all the count-min sketches are of the same dimensions and hash function */
     va_start(ap, num_sketches);
