@@ -56,6 +56,8 @@ jobs:
         make sanitize CC=${{ matrix.compiler }} CCFLAGS=-Werror
     - name: Run Unittests
       run: make runtests
+    - name: Allocation-failure tests
+      run: make test-alloc CC=${{ matrix.compiler }} CCFLAGS=-Werror
 
   coverage:
       runs-on: ${{ matrix.os }}
