@@ -508,46 +508,46 @@ MU_TEST(test_cms_import_invalid) {
     char filepath[] = "./tests/test_invalid.cms";
     /* a footer with a width of 0 */
     FILE* fp = fopen(filepath, "wb");
-    uint32_t width = 0, depth = 3;
+    uint32_t file_width = 0, file_depth = 3;
     int64_t elements = 0;
-    fwrite(&width, sizeof(uint32_t), 1, fp);
-    fwrite(&depth, sizeof(uint32_t), 1, fp);
+    fwrite(&file_width, sizeof(uint32_t), 1, fp);
+    fwrite(&file_depth, sizeof(uint32_t), 1, fp);
     fwrite(&elements, sizeof(int64_t), 1, fp);
     fclose(fp);
     mu_assert_int_eq(CMS_ERROR, cms_import(&c, filepath));
 
     /* a valid footer with too few bins (it called exit(1)) */
-    width = 10;
+    file_width = 10;
     fp = fopen(filepath, "wb");
     int32_t bin = 0;
     fwrite(&bin, sizeof(int32_t), 1, fp);
-    fwrite(&width, sizeof(uint32_t), 1, fp);
-    fwrite(&depth, sizeof(uint32_t), 1, fp);
+    fwrite(&file_width, sizeof(uint32_t), 1, fp);
+    fwrite(&file_depth, sizeof(uint32_t), 1, fp);
     fwrite(&elements, sizeof(int64_t), 1, fp);
     fclose(fp);
     mu_assert_int_eq(CMS_ERROR, cms_import(&c, filepath));
 
     /*  large dimensions in a small file: rejected before allocating, as width * depth * 4 bytes
         (16 GB here) is more than the file holds */
-    width = 65536;
-    depth = 65535;
+    file_width = 65536;
+    file_depth = 65535;
     fp = fopen(filepath, "wb");
     fwrite(&bin, sizeof(int32_t), 1, fp);
-    fwrite(&width, sizeof(uint32_t), 1, fp);
-    fwrite(&depth, sizeof(uint32_t), 1, fp);
+    fwrite(&file_width, sizeof(uint32_t), 1, fp);
+    fwrite(&file_depth, sizeof(uint32_t), 1, fp);
     fwrite(&elements, sizeof(int64_t), 1, fp);
     fclose(fp);
     mu_assert_int_eq(CMS_ERROR, cms_import(&c, filepath));
 
     /* a valid footer after one bin more than it describes (31 bins for 10 x 3): it was imported */
-    width = 10;
-    depth = 3;
+    file_width = 10;
+    file_depth = 3;
     fp = fopen(filepath, "wb");
     for (int i = 0; i < 31; ++i) {
         fwrite(&bin, sizeof(int32_t), 1, fp);
     }
-    fwrite(&width, sizeof(uint32_t), 1, fp);
-    fwrite(&depth, sizeof(uint32_t), 1, fp);
+    fwrite(&file_width, sizeof(uint32_t), 1, fp);
+    fwrite(&file_depth, sizeof(uint32_t), 1, fp);
     fwrite(&elements, sizeof(int64_t), 1, fp);
     fclose(fp);
     mu_assert_int_eq(CMS_ERROR, cms_import(&c, filepath));
@@ -578,17 +578,17 @@ MU_TEST(test_cms_export_matches_bins) {
     cms_export(&c, filepath);
     FILE* fp = fopen(filepath, "rb");
     int32_t* bins = (int32_t*)calloc(400, sizeof(int32_t));
-    uint32_t width = 0, depth = 0;
+    uint32_t file_width = 0, file_depth = 0;
     int64_t elements = 0;
     mu_assert_int_eq(400, fread(bins, sizeof(int32_t), 400, fp));
-    mu_assert_int_eq(1, fread(&width, sizeof(uint32_t), 1, fp));
-    mu_assert_int_eq(1, fread(&depth, sizeof(uint32_t), 1, fp));
+    mu_assert_int_eq(1, fread(&file_width, sizeof(uint32_t), 1, fp));
+    mu_assert_int_eq(1, fread(&file_depth, sizeof(uint32_t), 1, fp));
     mu_assert_int_eq(1, fread(&elements, sizeof(int64_t), 1, fp));
     mu_assert_int_eq(EOF, fgetc(fp));
     fclose(fp);
     mu_assert_int_eq(0, memcmp(bins, c.bins, 400 * sizeof(int32_t)));
-    mu_assert_int_eq(100, width);
-    mu_assert_int_eq(4, depth);
+    mu_assert_int_eq(100, file_width);
+    mu_assert_int_eq(4, file_depth);
     mu_assert(elements == c.elements_added, "elements added should match");
     free(bins);
     remove(filepath);
