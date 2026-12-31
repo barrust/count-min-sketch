@@ -672,10 +672,7 @@ MU_TEST_SUITE(test_suite) {
     MU_RUN_TEST(test_cms_merge_mismatch);
 }
 
-int main() {
-    // we want to ignore stderr print statements
-    freopen("/dev/null", "w", stderr);
-
+int main(void) {
     MU_RUN_SUITE(test_suite);
     MU_REPORT();
     printf("Number failed tests: %d\n", minunit_fail);
