@@ -23,6 +23,9 @@ jobs:
       run: make check-headers CC=${{ matrix.compiler }} CCFLAGS=-Werror
     - name: Build example
       run: make all CC=${{ matrix.compiler }} CCFLAGS=-Werror
+    # checks that the benchmarks build and run; the timings aren't meaningful on CI runners
+    - name: Benchmarks
+      run: make bench CC=${{ matrix.compiler }} CCFLAGS=-Werror
 
   # the library is C99 (the Makefile default); make sure newer standards build it too
   standards:

@@ -92,6 +92,15 @@ cms_destroy(&cms);
 The library is C99 (it also builds as C17, C23 and C++).
 
 
+## Development
+
+* `make test` builds the test suite and `make runtests` runs it (the tests use OpenSSL: link with `-lcrypto`)
+* `make sanitize` builds the tests with AddressSanitizer and UndefinedBehaviorSanitizer (then `make runtests`)
+* `make test-alloc` runs the allocation-failure tests: every allocation the library makes is made to fail in turn, under the sanitizers
+* `make check-headers` checks that the public header compiles on its own
+* `make bench` builds and runs the benchmarks in `./benchmarks`
+
+
 ## Backward Compatible Hash Function
 To use the older count-min sketch (v0.1.8 or lower) that utilized the default hashing
 algorithm, then change use the following code as the hash function:

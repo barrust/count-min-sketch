@@ -25,7 +25,10 @@ static int __valid_dimensions(uint64_t width, uint64_t depth);
 static void __merge_cms(CountMinSketch* base, int num_sketches, va_list* args);
 static int __validate_merge(const CountMinSketch* base, int num_sketches, va_list* args);
 static uint64_t* __default_hash(unsigned int num_hashes, const char* key);
-static uint64_t __fnv_1a(const char* key, int seed);
+static void __default_hashes(const char* str, unsigned int num_hashes, uint64_t* out);
+static uint64_t* __hashes(CountMinSketch* cms, const char* key, uint64_t* buf, unsigned int buf_len);
+/* the hashes for most sketches fit on the stack (a confidence of 0.99999 needs a depth of 17) */
+#define STACK_HASHES 32
 static int __compare(const void * a, const void * b);
 static int32_t __safe_add(int32_t a, uint32_t b);
 static int32_t __safe_sub(int32_t a, uint32_t b);
@@ -106,12 +109,15 @@ int32_t cms_add_inc_alt(CountMinSketch* cms, const uint64_t* hashes, unsigned in
 }
 
 int32_t cms_add_inc(CountMinSketch* cms, const char* key, unsigned int x) {
-    uint64_t* hashes = cms_get_hashes(cms, key);
+    uint64_t buf[STACK_HASHES];
+    uint64_t* hashes = __hashes(cms, key, buf, STACK_HASHES);
     if (hashes == NULL) {  // the hash function could not allocate the hashes
         return CMS_ERROR;
     }
     int32_t num_add = cms_add_inc_alt(cms, hashes, cms->depth, x);
-    free(hashes);
+    if (hashes != buf) {
+        free(hashes);
+    }
     return num_add;
 }
 
@@ -133,12 +139,15 @@ int32_t cms_remove_inc_alt(CountMinSketch* cms, const uint64_t* hashes, unsigned
 }
 
 int32_t cms_remove_inc(CountMinSketch* cms, const char* key, uint32_t x) {
-    uint64_t* hashes = cms_get_hashes(cms, key);
+    uint64_t buf[STACK_HASHES];
+    uint64_t* hashes = __hashes(cms, key, buf, STACK_HASHES);
     if (hashes == NULL) {  // the hash function could not allocate the hashes
         return CMS_ERROR;
     }
     int32_t num_add = cms_remove_inc_alt(cms, hashes, cms->depth, x);
-    free(hashes);
+    if (hashes != buf) {
+        free(hashes);
+    }
     return num_add;
 }
 
@@ -158,12 +167,15 @@ int32_t cms_check_alt(CountMinSketch* cms, const uint64_t* hashes, unsigned int 
 }
 
 int32_t cms_check(CountMinSketch* cms, const char* key) {
-    uint64_t* hashes = cms_get_hashes(cms, key);
+    uint64_t buf[STACK_HASHES];
+    uint64_t* hashes = __hashes(cms, key, buf, STACK_HASHES);
     if (hashes == NULL) {  // the hash function could not allocate the hashes
         return CMS_ERROR;
     }
     int32_t num_add = cms_check_alt(cms, hashes, cms->depth);
-    free(hashes);
+    if (hashes != buf) {
+        free(hashes);
+    }
     return num_add;
 }
 
@@ -181,12 +193,15 @@ int32_t cms_check_mean_alt(CountMinSketch* cms, const uint64_t* hashes, unsigned
 }
 
 int32_t cms_check_mean(CountMinSketch* cms, const char* key) {
-    uint64_t* hashes = cms_get_hashes(cms, key);
+    uint64_t buf[STACK_HASHES];
+    uint64_t* hashes = __hashes(cms, key, buf, STACK_HASHES);
     if (hashes == NULL) {  // the hash function could not allocate the hashes
         return CMS_ERROR;
     }
     int32_t num_add = cms_check_mean_alt(cms, hashes, cms->depth);
-    free(hashes);
+    if (hashes != buf) {
+        free(hashes);
+    }
     return num_add;
 }
 
@@ -195,7 +210,8 @@ int32_t cms_check_mean_min_alt(CountMinSketch* cms, const uint64_t* hashes, unsi
         fprintf(stderr, "Insufficient hashes to complete the mean-min lookup of the element to the count-min sketch!");
         return CMS_ERROR;
     }
-    int64_t* mean_min_values = (int64_t*)calloc(cms->depth, sizeof(int64_t));
+    int64_t buf[STACK_HASHES];  /* one value per row; most sketches fit on the stack */
+    int64_t* mean_min_values = (cms->depth <= STACK_HASHES) ? buf : (int64_t*)calloc(cms->depth, sizeof(int64_t));
     if (mean_min_values == NULL) {
         return CMS_ERROR;
     }
@@ -209,7 +225,18 @@ int32_t cms_check_mean_min_alt(CountMinSketch* cms, const uint64_t* hashes, unsi
         }
     }
     // return the median of the mean_min_value array... need to sort first
-    qsort(mean_min_values, cms->depth, sizeof(int64_t), __compare);
+    if (cms->depth <= STACK_HASHES) {  /* insertion sort: fast for the few values of a typical sketch */
+        for (uint32_t i = 1; i < cms->depth; ++i) {
+            int64_t v = mean_min_values[i];
+            uint32_t j = i;
+            for (; j > 0 && mean_min_values[j - 1] > v; --j) {
+                mean_min_values[j] = mean_min_values[j - 1];
+            }
+            mean_min_values[j] = v;
+        }
+    } else {
+        qsort(mean_min_values, cms->depth, sizeof(int64_t), __compare);
+    }
     uint32_t n = cms->depth;
     int64_t median;
     if (n % 2 == 0) {
@@ -217,7 +244,9 @@ int32_t cms_check_mean_min_alt(CountMinSketch* cms, const uint64_t* hashes, unsi
     } else {
         median = mean_min_values[n/2];
     }
-    free(mean_min_values);
+    if (mean_min_values != buf) {
+        free(mean_min_values);
+    }
     // the median can be outside the int32 range; clamp it as the bins are
     if (median > INT32_MAX) {
         return INT32_MAX;
@@ -228,12 +257,15 @@ int32_t cms_check_mean_min_alt(CountMinSketch* cms, const uint64_t* hashes, unsi
 }
 
 int32_t cms_check_mean_min(CountMinSketch* cms, const char* key) {
-    uint64_t* hashes = cms_get_hashes(cms, key);
+    uint64_t buf[STACK_HASHES];
+    uint64_t* hashes = __hashes(cms, key, buf, STACK_HASHES);
     if (hashes == NULL) {  // the hash function could not allocate the hashes
         return CMS_ERROR;
     }
     int32_t num_add = cms_check_mean_min_alt(cms, hashes, cms->depth);
-    free(hashes);
+    if (hashes != buf) {
+        free(hashes);
+    }
     return num_add;
 }
 
@@ -471,22 +503,50 @@ static uint64_t* __default_hash(unsigned int num_hashes, const char* str) {
     if (results == NULL) {  // out of memory; the callers return CMS_ERROR
         return NULL;
     }
-    unsigned int i;
-    for (i = 0; i < num_hashes; ++i) {
-        results[i] = __fnv_1a(str, (int)i);
-    }
+    __default_hashes(str, num_hashes, results);
     return results;
 }
 
-static uint64_t __fnv_1a(const char* key, int seed) {
-    // FNV-1a hash (http://www.isthe.com/chongo/tech/comp/fnv/)
-    size_t i, len = strlen(key);
-    uint64_t h = 14695981039346656037ULL + (31 * (uint64_t)seed); // FNV_OFFSET 64 bit with magic number seed
-    for (i = 0; i < len; ++i){
-            h = h ^ (unsigned char) key[i];
-            h = h * 1099511628211ULL; // FNV_PRIME 64 bit
+/*  FNV-1a (http://www.isthe.com/chongo/tech/comp/fnv/) of the string once per
+    hash, hash i starting from the offset basis + 31 * i. The values must not
+    change: exported sketches depend on them. All the hashes are computed in one
+    pass over the string; independent lanes also let the CPU overlap the
+    multiplications. */
+#define FNV_OFFSET 14695981039346656037ULL
+#define FNV_PRIME  1099511628211ULL
+#define HASH_LANES 8
+static void __default_hashes(const char* str, unsigned int num_hashes, uint64_t* out) {
+    const unsigned char* s = (const unsigned char*)str;
+    size_t len = strlen(str);
+    unsigned int base;
+    for (base = 0; base < num_hashes; base += HASH_LANES) {
+        uint64_t h[HASH_LANES];
+        unsigned int j, n = (num_hashes - base < HASH_LANES) ? num_hashes - base : HASH_LANES;
+        size_t c;
+        for (j = 0; j < HASH_LANES; ++j) {
+            h[j] = FNV_OFFSET + 31 * (uint64_t)(base + j);
+        }
+        for (c = 0; c < len; ++c) {
+            #pragma GCC unroll 8
+            for (j = 0; j < HASH_LANES; ++j) {  // keep the lanes in registers
+                h[j] = (h[j] ^ s[c]) * FNV_PRIME;
+            }
+        }
+        for (j = 0; j < n; ++j) {
+            out[base + j] = h[j];
+        }
     }
-    return h;
+}
+
+/*  The sketch's hashes of `key`: the default hash goes into `buf` when it fits
+    (no allocation); otherwise an allocated array the caller frees (compare the
+    result with `buf`). NULL if that allocation fails. */
+static uint64_t* __hashes(CountMinSketch* cms, const char* key, uint64_t* buf, unsigned int buf_len) {
+    if (cms->hash_function == __default_hash && cms->depth <= buf_len) {
+        __default_hashes(key, cms->depth, buf);
+        return buf;
+    }
+    return cms_get_hashes(cms, key);
 }
 
 
