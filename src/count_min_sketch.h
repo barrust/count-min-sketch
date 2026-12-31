@@ -13,6 +13,7 @@ extern "C" {
 #endif
 
 
+#include <stddef.h>  /* NULL */
 #include <stdint.h>
 
 #define COUNT_MIN_SKETCH_VERSION "0.1.8"

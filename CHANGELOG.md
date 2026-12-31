@@ -12,6 +12,8 @@
 * Fix: the overflow check used without `__builtin_sub_overflow` returned the wrong limit, and `va_end` was not called after validating a merge
 * Fix: `cms_import()` and `cms_import_alt()` opened the file for writing as well as reading, so a read-only file could not be imported; see [#30](https://github.com/barrust/count-min-sketch/issues/30)
 * Fix: `cms_merge()` read a sketch that was never passed when `num_sketches` was 0 or negative, and `cms_merge_into()` returned `CMS_SUCCESS` for a negative count; both return `CMS_ERROR` when `num_sketches` is less than 1; see [#30](https://github.com/barrust/count-min-sketch/issues/30)
+* The header now includes what it uses (`<stddef.h>` for `NULL`), so it compiles on its own; `make check-headers` checks it in CI
+* Tests: allocation-failure tests (`make test-alloc`) run under ASan and UBSan in CI, using the harness shared with barrust/c-utils; `minunit.h` and `timing.h` are c-utils' versioned copies
 * Builds as C99 (`-std=c99`) with `-Wextra`, `-Wshadow`, `-Wstrict-prototypes` and (for the library) `-Wconversion`; CI fails on any warning and also builds as C17 and C23
 * Performance: exporting writes all the bins in one `fwrite()` call instead of one per bin (a 20 MB sketch went from about 100 ms to 5 ms); the file is unchanged
 * CI: test with gcc 13, 14, and 15 (Ubuntu 26.04), and remove the cppcheck suppression that no longer matches
