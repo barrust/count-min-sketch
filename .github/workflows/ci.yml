@@ -13,12 +13,14 @@ jobs:
     - uses: actions/checkout@v7
     - name: Compile Library
       env:
-        CCFLAGS: "-fsanitize=undefined"
+        CCFLAGS: "-fsanitize=undefined -Werror"
       run: |
         ${{ matrix.compiler }} --version
         make test CC=${{ matrix.compiler }}
     - name: Run Unittests
       run: make runtests
+    - name: Build example
+      run: make all CC=${{ matrix.compiler }} CCFLAGS=-Werror
 
   sanitizers:
     runs-on: ubuntu-latest
@@ -31,7 +33,7 @@ jobs:
     - name: Compile with ASan + UBSan
       run: |
         ${{ matrix.compiler }} --version
-        make sanitize CC=${{ matrix.compiler }}
+        make sanitize CC=${{ matrix.compiler }} CCFLAGS=-Werror
     - name: Run Unittests
       run: make runtests
 
