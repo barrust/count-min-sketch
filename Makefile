@@ -2,7 +2,13 @@ CC=gcc
 TESTDIR=tests
 DISTDIR=dist
 SRCDIR=src
-COMPFLAGS=-lm -Wall -Wpedantic -Winline -Wno-long-long
+# the library is C99; C++ compilers (the g++ CI job builds the C files as C++)
+# keep their default standard
+CSTD=-std=c99
+ifneq (,$(findstring ++,$(CC)))
+CSTD=
+endif
+COMPFLAGS=$(CSTD) -lm -Wall -Wpedantic -Winline -Wno-long-long
 
 
 all: count_min_sketch

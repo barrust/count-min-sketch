@@ -1,3 +1,5 @@
+/* C99 plus POSIX (geteuid, chmod, clock_gettime in minunit); must come before any include */
+#define _POSIX_C_SOURCE 200809L
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
