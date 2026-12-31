@@ -15,6 +15,9 @@
 * The header now includes what it uses (`<stddef.h>` for `NULL`), so it compiles on its own; `make check-headers` checks it in CI
 * Tests: allocation-failure tests (`make test-alloc`) run under ASan and UBSan in CI, using the harness shared with barrust/c-utils; `minunit.h` and `timing.h` are c-utils' versioned copies
 * Builds as C99 (`-std=c99`) with `-Wextra`, `-Wshadow`, `-Wstrict-prototypes` and (for the library) `-Wconversion`; CI fails on any warning and also builds as C17 and C23
+* Performance: the default hash computes all hashes in one pass without allocating (add / check / remove about 2x faster, longer keys more); hash values are unchanged
+* Performance: `cms_check_mean_min()` no longer allocates and sorts the row values with an insertion sort (about 1.5x faster)
+* `make bench` builds and runs the benchmarks in `./benchmarks`
 * Performance: exporting writes all the bins in one `fwrite()` call instead of one per bin (a 20 MB sketch went from about 100 ms to 5 ms); the file is unchanged
 * CI: test with gcc 13, 14, and 15 (Ubuntu 26.04), and remove the cppcheck suppression that no longer matches
 
