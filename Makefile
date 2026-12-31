@@ -2,11 +2,21 @@ CC=gcc
 TESTDIR=tests
 DISTDIR=dist
 SRCDIR=src
-COMPFLAGS=-lm -Wall -Wpedantic -Winline -Wno-long-long
+# the library is C99; C++ compilers (the g++ CI job builds the C files as C++)
+# keep their default standard
+CSTD=-std=c99
+CWARN=-Wstrict-prototypes
+ifneq (,$(findstring ++,$(CC)))
+CSTD=
+CWARN=
+endif
+COMPFLAGS=$(CSTD) -Wall -Wpedantic -Winline -Wextra -Wno-long-long -Wshadow $(CWARN)
+# the library itself is also clean of implicit conversions
+LIBWARN=-Wconversion
 
 
 all: count_min_sketch
-	$(CC) $(DISTDIR)/count_min_sketch.o $(TESTDIR)/count_min_sketch_test.c $(CCFLAGS) $(COMPFLAGS) -o ./$(DISTDIR)/cms
+	$(CC) $(DISTDIR)/count_min_sketch.o $(TESTDIR)/count_min_sketch_test.c $(CCFLAGS) $(COMPFLAGS) -lm -o ./$(DISTDIR)/cms
 
 debug: COMPFLAGS += -g
 debug: all
@@ -21,7 +31,7 @@ sanitize: test
 
 test: COMPFLAGS += -coverage
 test: count_min_sketch
-	$(CC) $(DISTDIR)/count_min_sketch.o $(TESTDIR)/test_cms.c $(CCFLAGS) $(COMPFLAGS) -lcrypto -o ./$(DISTDIR)/test -g
+	$(CC) $(DISTDIR)/count_min_sketch.o $(TESTDIR)/test_cms.c $(CCFLAGS) $(COMPFLAGS) -lm -lcrypto -o ./$(DISTDIR)/test -g
 
 runtests:
 	@ if [ -f "./$(DISTDIR)/test" ]; then ./$(DISTDIR)/test; fi
@@ -37,4 +47,4 @@ clean:
 	rm -f ./*.gcov
 
 count_min_sketch:
-	$(CC) -c $(SRCDIR)/count_min_sketch.c -o $(DISTDIR)/count_min_sketch.o $(CCFLAGS) $(COMPFLAGS) -g
+	$(CC) -c $(SRCDIR)/count_min_sketch.c -o $(DISTDIR)/count_min_sketch.o $(CCFLAGS) $(COMPFLAGS) $(LIBWARN) -g

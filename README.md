@@ -89,6 +89,8 @@ cms_destroy(&cms);
 ## Required Compile Flags
 -lm
 
+The library is C99 (it also builds as C17, C23 and C++).
+
 
 ## Backward Compatible Hash Function
 To use the older count-min sketch (v0.1.8 or lower) that utilized the default hashing

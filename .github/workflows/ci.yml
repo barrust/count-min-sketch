@@ -13,10 +13,28 @@ jobs:
     - uses: actions/checkout@v7
     - name: Compile Library
       env:
-        CCFLAGS: "-fsanitize=undefined"
+        CCFLAGS: "-fsanitize=undefined -Werror"
       run: |
         ${{ matrix.compiler }} --version
         make test CC=${{ matrix.compiler }}
+    - name: Run Unittests
+      run: make runtests
+    - name: Build example
+      run: make all CC=${{ matrix.compiler }} CCFLAGS=-Werror
+
+  # the library is C99 (the Makefile default); make sure newer standards build it too
+  standards:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        std: [c17, c23]
+    steps:
+    - uses: actions/checkout@v7
+    - name: Compile Library
+      run: |
+        gcc --version
+        make test CSTD=-std=${{ matrix.std }} CCFLAGS=-Werror
     - name: Run Unittests
       run: make runtests
 
@@ -31,7 +49,7 @@ jobs:
     - name: Compile with ASan + UBSan
       run: |
         ${{ matrix.compiler }} --version
-        make sanitize CC=${{ matrix.compiler }}
+        make sanitize CC=${{ matrix.compiler }} CCFLAGS=-Werror
     - name: Run Unittests
       run: make runtests
 

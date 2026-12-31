@@ -22,7 +22,7 @@
 void success_or_failure(int res);
 
 
-int main(int argc, char** argv) {
+int main(void) {
     printf("Testing Count-Min Sketch version %s\n\n", COUNT_MIN_SKETCH_VERSION);
     Timing tm;
     timing_start(&tm);
@@ -67,7 +67,7 @@ int main(int argc, char** argv) {
     }
     success_or_failure(result);
 
-    printf("Count-Min Sketch: insertion total (%"PRIi64"): ", cms.elements_added);
+    printf("Count-Min Sketch: insertion total (%" PRIi64 "): ", cms.elements_added);
     if (cms.elements_added == TEST_DEPTH * TEST_WIDTH) {
         success_or_failure(0);
     } else {
@@ -148,8 +148,8 @@ int main(int argc, char** argv) {
     printf("Count-Min Sketch: clear: ");
     result = 0;
     cms_clear(&cms);
-    for (unsigned int i = 0; i < cms.depth * cms.width; ++i) {
-        if (cms.bins[i] != 0) {
+    for (unsigned int k = 0; k < cms.depth * cms.width; ++k) {
+        if (cms.bins[k] != 0) {
             result = 1;
         }
     }
