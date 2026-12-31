@@ -51,6 +51,12 @@ check-headers:
 	$(CC) $(COMPFLAGS) $(CCFLAGS) -Wno-unused-function -fsyntax-only -x c $(SRCDIR)/count_min_sketch.h
 	@ echo "header compiles on its own"
 
+# Build (with optimizations) and run the benchmarks in ./benchmarks
+BENCHFLAGS=-O2
+bench:
+	$(CC) $(BENCHFLAGS) benchmarks/cms_bench.c $(SRCDIR)/count_min_sketch.c $(COMPFLAGS) $(CCFLAGS) -lm -o $(DISTDIR)/bench
+	./$(DISTDIR)/bench
+
 runtests:
 	@ if [ -f "./$(DISTDIR)/test" ]; then ./$(DISTDIR)/test; fi
 
@@ -60,6 +66,7 @@ clean:
 	if [ -f "./$(DISTDIR)/test" ]; then rm -rf ./$(DISTDIR)/*.gcno; fi
 	if [ -f "./$(DISTDIR)/test" ]; then rm -rf ./$(DISTDIR)/*.gcda; fi
 	if [ -f "./$(DISTDIR)/test" ]; then rm -r ./$(DISTDIR)/test; fi
+	rm -f ./$(DISTDIR)/bench ./$(DISTDIR)/bench_cms_export.cms
 	rm -f ./$(DISTDIR)/alloc-count_min_sketch.o ./$(DISTDIR)/alloc_test ./$(DISTDIR)/alloc_test_cms.cms
 	rm -f ./*.gcno
 	rm -f ./*.gcda
