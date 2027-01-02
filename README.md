@@ -85,6 +85,40 @@ if (res != 10) {
 cms_destroy(&cms);
 ```
 
+### pyprobables-compatible BLAKE2b Hash
+Matches pyprobables' `default_blake2b` (OpenSSL 3, link with `-lcrypto`).
+
+``` c
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include <openssl/evp.h>
+
+static uint64_t* blake2b_hash(unsigned int num_hashes, const char *str) {
+    uint64_t *results = calloc(num_hashes, sizeof(uint64_t));
+    unsigned char digest[64];
+    if (results == NULL) {
+        return NULL;
+    }
+    for (unsigned int i = 0; i < num_hashes; ++i) {
+        if (i % 8 == 0) {
+            const void *data = (i == 0) ? (const void *)str : (const void *)digest;
+            size_t len = (i == 0) ? strlen(str) : sizeof(digest);
+            if (EVP_Digest(data, len, digest, NULL, EVP_blake2b512(), NULL) != 1) {
+                free(results);
+                return NULL;
+            }
+        }
+        for (int b = 7; b >= 0; --b) {
+            results[i] = (results[i] << 8) | digest[8 * (i % 8) + b];
+        }
+    }
+    return results;
+}
+
+/* cms_init_alt(&cms, 10000, 7, &blake2b_hash); */
+```
+
 
 ## Required Compile Flags
 -lm
