@@ -86,12 +86,7 @@ cms_destroy(&cms);
 ```
 
 ### pyprobables-compatible BLAKE2b Hash
-pyprobables' `default_blake2b` is a faster alternative to the default hash there.
-To share sketches built with it, use this function as the hash function here
-(OpenSSL 3, link with `-lcrypto`). Each 64-byte BLAKE2b digest gives 8 hashes, so
-there is one digest per 8 rows. Keys with a NUL byte cannot be passed as C
-strings, so they cannot be matched. The library frees the returned array, and
-treats `NULL` as a failure.
+Matches pyprobables' `default_blake2b` (OpenSSL 3, link with `-lcrypto`).
 
 ``` c
 #include <stdint.h>
@@ -99,8 +94,6 @@ treats `NULL` as a failure.
 #include <string.h>
 #include <openssl/evp.h>
 
-/* The first digest is of the string and each later one is of the digest before
-   it; the hashes are the digests read as little-endian 64-bit numbers */
 static uint64_t* blake2b_hash(unsigned int num_hashes, const char *str) {
     uint64_t *results = calloc(num_hashes, sizeof(uint64_t));
     unsigned char digest[64];
@@ -123,8 +116,7 @@ static uint64_t* blake2b_hash(unsigned int num_hashes, const char *str) {
     return results;
 }
 
-/* cms_init_alt(&cms, 10000, 7, &blake2b_hash); or pass it to
-   cms_import_alt() to read a sketch exported by pyprobables */
+/* cms_init_alt(&cms, 10000, 7, &blake2b_hash); */
 ```
 
 
